@@ -1,0 +1,53 @@
+.wp-block-rhd-related-posts {
+	margin: 2em 0;
+}
+
+.wp-block-rhd-related-posts .rhd-related-posts-title {
+	margin: 0 0 0.75em;
+}
+
+.wp-block-rhd-related-posts .rhd-related-posts {
+	display: flex;
+	justify-content: space-between;
+	list-style: none;
+	padding-left: 0;
+	flex-wrap: nowrap;
+	width: 100%;
+	margin: 0;
+	gap: 0.5rem;
+}
+
+.wp-block-rhd-related-posts .rhd-related-posts .related-post {
+	flex: 1 1 0;
+	min-width: 0;
+	padding: 0.5rem;
+}
+
+.wp-block-rhd-related-posts .rhd-related-posts .related-post img {
+	margin: 0 auto;
+	max-width: 100%;
+	height: auto;
+	display: block;
+}
+
+.wp-block-rhd-related-posts .rhd-related-posts .related-post .related-title {
+	text-align: center;
+	line-height: 1.3;
+	font-size: 0.9em;
+	margin: 0.5em 0 0;
+}
+
+.wp-block-rhd-related-posts .rhd-related-posts .related-post .related-title a {
+	text-decoration: none;
+}
+
+@media (max-width: 600px) {
+	.wp-block-rhd-related-posts .rhd-related-posts {
+		flex-wrap: wrap;
+	}
+
+	.wp-block-rhd-related-posts .rhd-related-posts .related-post {
+		flex: 1 1 calc(50% - 0.5rem);
+		max-width: calc(50% - 0.5rem);
+	}
+}

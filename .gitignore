@@ -54,6 +54,7 @@ wp-config.php
 # Plugin and theme overrides
 !/wp-content/themes/rhd-art-new-york
 !/wp-content/plugins/rhd-artny-directory
+!/wp-content/plugins/rhdwp-related
 
 # Wordfence
 .user.ini
