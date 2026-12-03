@@ -42,18 +42,70 @@
 			background: true,
 			link: true,
 			heading: true,
+			gradients: true,
+			__experimentalDefaultControls: {
+				background: true,
+				text: true,
+				link: true,
+			},
 		},
 		typography: {
 			fontSize: true,
 			lineHeight: true,
+			__experimentalDefaultControls: {
+				fontSize: true,
+				lineHeight: true,
+			},
 		},
 		spacing: {
 			margin: true,
 			padding: true,
 			blockGap: true,
+			__experimentalDefaultControls: {
+				margin: true,
+				padding: true,
+				blockGap: true,
+			},
 		},
-		border: true,
+		border: {
+			color: true,
+			radius: true,
+			style: true,
+			width: true,
+			__experimentalDefaultControls: {
+				color: true,
+				radius: true,
+				width: true,
+			},
+		},
 	};
+
+	var BLOCK_SELECTORS = {
+		root: '.wp-block-rhd-related-posts',
+		color: {
+			text: '.wp-block-rhd-related-posts',
+			background: '.wp-block-rhd-related-posts',
+			link: '.wp-block-rhd-related-posts .related-link, .wp-block-rhd-related-posts .related-post__thumbnail-link',
+			heading: '.wp-block-rhd-related-posts .rhd-related-posts-title',
+		},
+		typography: {
+			root: '.wp-block-rhd-related-posts',
+			heading: '.wp-block-rhd-related-posts .rhd-related-posts-title',
+		},
+		spacing: {
+			margin: '.wp-block-rhd-related-posts',
+			padding: '.wp-block-rhd-related-posts',
+			blockGap: '.wp-block-rhd-related-posts .rhd-related-posts',
+		},
+		border: '.wp-block-rhd-related-posts',
+	};
+
+	var BLOCK_STYLES = [
+		{ name: 'compact', label: 'Compact spacing', isDefault: false },
+		{ name: 'spacious', label: 'Spacious spacing', isDefault: false },
+	];
+
+	var sanitizeBlockAttributes = wp.blocks.sanitizeBlockAttributes;
 
 	var ORDERBY_OPTIONS = [
 		{ label: 'Random', value: 'rand' },
@@ -183,24 +235,12 @@
 		var postType = context.postType || '';
 		var ssrAttributes = useMemo(
 			function () {
+				if ( typeof sanitizeBlockAttributes === 'function' ) {
+					return sanitizeBlockAttributes( blockName, attributes );
+				}
 				return renderAttributes( attributes );
 			},
-			[
-				attributes.align,
-				attributes.taxonomies,
-				attributes.orderby,
-				attributes.lookback,
-				attributes.count,
-				attributes.imageSize,
-				attributes.text,
-				attributes.showThumbnails,
-				attributes.showHeading,
-				attributes.headingLevel,
-				attributes.showDate,
-				attributes.columns,
-				attributes.listDividers,
-				attributes.titleAlign,
-			]
+			[ attributes ]
 		);
 
 		var urlQueryArgs = useMemo(
@@ -419,6 +459,7 @@
 					block: blockName,
 					attributes: ssrAttributes,
 					urlQueryArgs: urlQueryArgs,
+					skipBlockSupportAttributes: false,
 					EmptyResponsePlaceholder: function () {
 						return el(
 							'p',
@@ -447,6 +488,8 @@
 		description:
 			'Displays posts related to the current post by shared taxonomy terms.',
 		supports: BLOCK_SUPPORTS,
+		selectors: BLOCK_SELECTORS,
+		styles: BLOCK_STYLES,
 		usesContext: [ 'postId', 'postType' ],
 		attributes: {
 			align: { type: 'string' },

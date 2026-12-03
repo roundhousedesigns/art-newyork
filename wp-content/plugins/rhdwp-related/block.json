@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "rhd/related-posts",
-	"version": "3.1.0",
+	"version": "3.2.0",
 	"title": "Related Posts",
 	"category": "widgets",
 	"icon": "excerpt-view",
@@ -17,18 +17,74 @@
 			"text": true,
 			"background": true,
 			"link": true,
-			"heading": true
+			"heading": true,
+			"gradients": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true,
+				"link": true
+			}
 		},
 		"typography": {
 			"fontSize": true,
-			"lineHeight": true
+			"lineHeight": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true,
+				"lineHeight": true
+			}
 		},
 		"spacing": {
 			"margin": true,
 			"padding": true,
-			"blockGap": true
+			"blockGap": true,
+			"__experimentalDefaultControls": {
+				"margin": true,
+				"padding": true,
+				"blockGap": true
+			}
 		},
-		"border": true
+		"border": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true,
+			"__experimentalDefaultControls": {
+				"color": true,
+				"radius": true,
+				"width": true
+			}
+		}
+	},
+	"styles": [
+		{
+			"name": "compact",
+			"label": "Compact spacing",
+			"isDefault": false
+		},
+		{
+			"name": "spacious",
+			"label": "Spacious spacing",
+			"isDefault": false
+		}
+	],
+	"selectors": {
+		"root": ".wp-block-rhd-related-posts",
+		"color": {
+			"text": ".wp-block-rhd-related-posts",
+			"background": ".wp-block-rhd-related-posts",
+			"link": ".wp-block-rhd-related-posts .related-link, .wp-block-rhd-related-posts .related-post__thumbnail-link",
+			"heading": ".wp-block-rhd-related-posts .rhd-related-posts-title"
+		},
+		"typography": {
+			"root": ".wp-block-rhd-related-posts",
+			"heading": ".wp-block-rhd-related-posts .rhd-related-posts-title"
+		},
+		"spacing": {
+			"margin": ".wp-block-rhd-related-posts",
+			"padding": ".wp-block-rhd-related-posts",
+			"blockGap": ".wp-block-rhd-related-posts .rhd-related-posts"
+		},
+		"border": ".wp-block-rhd-related-posts"
 	},
 	"attributes": {
 		"align": {

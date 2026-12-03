@@ -2,6 +2,30 @@
 	margin-block: var(--wp--preset--spacing--50, 2em);
 }
 
+.wp-block-rhd-related-posts.is-style-compact {
+	--rhd-related-item-padding-block: 0.35rem;
+}
+
+.wp-block-rhd-related-posts.is-style-compact .rhd-related-posts--layout-list.has-dividers .related-post {
+	padding-block: var(--rhd-related-item-padding-block, 0.35rem);
+}
+
+.wp-block-rhd-related-posts.is-style-compact .rhd-related-posts--layout-grid .related-post {
+	padding: 0.25rem;
+}
+
+.wp-block-rhd-related-posts.is-style-spacious {
+	--rhd-related-item-padding-block: 1.25rem;
+}
+
+.wp-block-rhd-related-posts.is-style-spacious .rhd-related-posts--layout-list.has-dividers .related-post {
+	padding-block: var(--rhd-related-item-padding-block, 1.25rem);
+}
+
+.wp-block-rhd-related-posts.is-style-spacious .rhd-related-posts--layout-grid .related-post {
+	padding: 1rem;
+}
+
 .wp-block-rhd-related-posts .rhd-related-posts-title {
 	margin: 0 0 0.75em;
 }

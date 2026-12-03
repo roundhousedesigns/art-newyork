@@ -4,7 +4,7 @@
  * Description: Related posts block for the block editor and Site Editor, with configurable taxonomies.
  * Author: Roundhouse Designs
  * Author URI: https://roundhouse-designs.com
- * Version: 3.1.0
+ * Version: 3.2.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Text Domain: rhdwp-related
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'RHDWP_RELATED_VERSION', '3.1.0' );
+define( 'RHDWP_RELATED_VERSION', '3.2.0' );
 define( 'RHDWP_RELATED_PATH', plugin_dir_path( __FILE__ ) );
 define( 'RHDWP_RELATED_URL', plugin_dir_url( __FILE__ ) );
 
@@ -114,6 +114,25 @@ final class RHDWP_Related_Posts_Plugin {
 	}
 
 	/**
+	 * Register editor canvas styles (Site Editor + post editor preview).
+	 *
+	 * @return string Style handle.
+	 */
+	private function register_editor_style() {
+		$handle = 'rhdwp-related-editor';
+		$path   = RHDWP_RELATED_PATH . 'assets/style.css';
+
+		wp_register_style(
+			$handle,
+			RHDWP_RELATED_URL . 'assets/style.css',
+			array(),
+			file_exists( $path ) ? (string) filemtime( $path ) : RHDWP_RELATED_VERSION
+		);
+
+		return $handle;
+	}
+
+	/**
 	 * Build editor localization payload.
 	 *
 	 * @return array
@@ -192,12 +211,14 @@ final class RHDWP_Related_Posts_Plugin {
 	public function register_block() {
 		$editor_script = $this->register_editor_script();
 		$style_handle  = $this->register_block_style();
+		$editor_style  = $this->register_editor_style();
 
 		register_block_type(
 			RHDWP_RELATED_PATH,
 			array(
 				'editor_script' => $editor_script,
 				'style'         => $style_handle,
+				'editor_style'  => $editor_style,
 			)
 		);
 	}

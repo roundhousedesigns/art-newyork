@@ -463,6 +463,32 @@
           }
         }
       },
+      "rhd/related-posts": {
+        "spacing": {
+          "blockGap": "var(--wp--preset--spacing--30)"
+        },
+        "elements": {
+          "heading": {
+            "typography": {
+              "fontSize": "var(--wp--preset--font-size--medium)",
+              "fontWeight": "700"
+            }
+          },
+          "link": {
+            ":hover": {
+              "typography": {
+                "textDecoration": "underline"
+              }
+            },
+            "color": {
+              "text": "var(--wp--preset--color--contrast)"
+            },
+            "typography": {
+              "textDecoration": "none"
+            }
+          }
+        }
+      },
       "core/pullquote": {
         "css": "& p:last-of-type {margin-bottom: var(--wp--preset--spacing--30);}",
         "elements": {
