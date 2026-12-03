@@ -62,6 +62,7 @@
       "wideSize": "1340px"
     },
     "spacing": {
+      "blockGap": true,
       "defaultSpacingSizes": false,
       "spacingSizes": [
         {
@@ -456,6 +457,32 @@
               "typography": {
                 "textDecoration": "underline"
               }
+            },
+            "typography": {
+              "textDecoration": "none"
+            }
+          }
+        }
+      },
+      "rhd/related-posts": {
+        "spacing": {
+          "blockGap": "var(--wp--preset--spacing--30)"
+        },
+        "elements": {
+          "heading": {
+            "typography": {
+              "fontSize": "var(--wp--preset--font-size--medium)",
+              "fontWeight": "700"
+            }
+          },
+          "link": {
+            ":hover": {
+              "typography": {
+                "textDecoration": "underline"
+              }
+            },
+            "color": {
+              "text": "var(--wp--preset--color--contrast)"
             },
             "typography": {
               "textDecoration": "none"
