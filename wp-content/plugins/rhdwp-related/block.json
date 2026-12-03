@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "rhd/related-posts",
-	"version": "3.2.3",
+	"version": "3.3.0",
 	"title": "Related Posts",
 	"category": "widgets",
 	"icon": "excerpt-view",
@@ -22,15 +22,25 @@
 			"__experimentalDefaultControls": {
 				"background": true,
 				"text": true,
-				"link": true
+				"link": true,
+				"heading": true
 			}
 		},
 		"typography": {
 			"fontSize": true,
 			"lineHeight": true,
+			"fontStyle": true,
+			"fontWeight": true,
+			"letterSpacing": true,
+			"textDecoration": true,
+			"textTransform": true,
+			"writingMode": true,
+			"textAlign": true,
+			"__experimentalFontFamily": true,
 			"__experimentalDefaultControls": {
 				"fontSize": true,
-				"lineHeight": true
+				"lineHeight": true,
+				"fontWeight": true
 			}
 		},
 		"spacing": {

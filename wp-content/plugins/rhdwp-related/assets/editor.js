@@ -32,6 +32,9 @@
 	var TextControl = wp.components.TextControl;
 	var CheckboxControl = wp.components.CheckboxControl;
 	var ToggleControl = wp.components.ToggleControl;
+	var BoxControl =
+		wp.components.BoxControl ||
+		wp.components.__experimentalBoxControl;
 	var ServerSideRender = wp.serverSideRender.default || wp.serverSideRender;
 
 	var BLOCK_SUPPORTS = {
@@ -47,14 +50,24 @@
 				background: true,
 				text: true,
 				link: true,
+				heading: true,
 			},
 		},
 		typography: {
 			fontSize: true,
 			lineHeight: true,
+			fontStyle: true,
+			fontWeight: true,
+			letterSpacing: true,
+			textDecoration: true,
+			textTransform: true,
+			writingMode: true,
+			textAlign: true,
+			__experimentalFontFamily: true,
 			__experimentalDefaultControls: {
 				fontSize: true,
 				lineHeight: true,
+				fontWeight: true,
 			},
 		},
 		spacing: {
@@ -317,17 +330,63 @@
 					} ),
 					( attributes.showHeading === undefined ||
 						attributes.showHeading ) &&
-						el( SelectControl, {
-							label: strings.headingLevel || 'Heading level',
-							value:
-								typeof attributes.headingLevel === 'number'
-									? attributes.headingLevel
-									: 4,
-							options: HEADING_LEVEL_OPTIONS,
-							onChange: function ( value ) {
-								setAttributes( {
-									headingLevel: parseInt( value, 10 ) || 4,
-								} );
+						el(
+							Fragment,
+							{ key: 'heading-level-help' },
+							el( SelectControl, {
+								label: strings.headingLevel || 'Heading level',
+								value:
+									typeof attributes.headingLevel === 'number'
+										? attributes.headingLevel
+										: 4,
+								options: HEADING_LEVEL_OPTIONS,
+								onChange: function ( value ) {
+									setAttributes( {
+										headingLevel: parseInt( value, 10 ) || 4,
+									} );
+								},
+							} ),
+							el(
+								'p',
+								{
+									className: 'components-base-control__help',
+								},
+								strings.headingStyleHelp ||
+									'In the block Styles sidebar, use Colors and Typography → Heading to style the section title.'
+							)
+						),
+					BoxControl &&
+						el( BoxControl, {
+							label: strings.itemPadding || 'List item padding',
+							help:
+								strings.itemPaddingHelp ||
+								'Padding inside each related post card or list row.',
+							values:
+								attributes.style &&
+								attributes.style.spacing &&
+								attributes.style.spacing.item &&
+								attributes.style.spacing.item.padding
+									? attributes.style.spacing.item.padding
+									: undefined,
+							onChange: function ( nextValue ) {
+								var style = Object.assign(
+									{},
+									attributes.style || {}
+								);
+								var spacing = Object.assign(
+									{},
+									style.spacing || {}
+								);
+								if (
+									! nextValue ||
+									Object.keys( nextValue ).length === 0
+								) {
+									delete spacing.item;
+								} else {
+									spacing.item = { padding: nextValue };
+								}
+								style.spacing = spacing;
+								setAttributes( { style: style } );
 							},
 						} ),
 					el( SelectControl, {
@@ -464,11 +523,8 @@
 						return el(
 							'p',
 							{ className: 'rhd-related-posts__empty-preview' },
-							context.postId
-								? strings.emptyPreviewEditor ||
-										'No related posts found for the current preview post.'
-								: strings.emptyPreview ||
-										'Related posts appear when this template is previewed with a post.'
+							strings.previewUnavailable ||
+								'Preview could not be loaded. Save and reload the editor, or check block settings.'
 						);
 					},
 				} )

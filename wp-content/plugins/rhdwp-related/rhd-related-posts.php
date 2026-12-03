@@ -4,7 +4,7 @@
  * Description: Related posts block for the block editor and Site Editor, with configurable taxonomies.
  * Author: Roundhouse Designs
  * Author URI: https://roundhouse-designs.com
- * Version: 3.2.3
+ * Version: 3.3.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Text Domain: rhdwp-related
@@ -16,10 +16,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'RHDWP_RELATED_VERSION', '3.2.3' );
+define( 'RHDWP_RELATED_VERSION', '3.3.0' );
 define( 'RHDWP_RELATED_PATH', plugin_dir_path( __FILE__ ) );
 define( 'RHDWP_RELATED_URL', plugin_dir_url( __FILE__ ) );
 
+require_once RHDWP_RELATED_PATH . 'includes/class-related-block-styles.php';
 require_once RHDWP_RELATED_PATH . 'includes/class-related-query.php';
 require_once RHDWP_RELATED_PATH . 'rhd-related.php';
 
@@ -198,6 +199,9 @@ final class RHDWP_Related_Posts_Plugin {
 				'titleAlign'         => __( 'Title alignment', 'rhdwp-related' ),
 				'columns'            => __( 'Columns (thumbnails)', 'rhdwp-related' ),
 				'alignDefault'       => __( 'Default', 'rhdwp-related' ),
+				'itemPadding'        => __( 'List item padding', 'rhdwp-related' ),
+				'itemPaddingHelp'    => __( 'Padding inside each related post card or list row.', 'rhdwp-related' ),
+				'headingStyleHelp'   => __( 'In the block Styles sidebar, use Colors and Typography → Heading to style the section title.', 'rhdwp-related' ),
 			),
 		);
 	}

@@ -382,10 +382,22 @@ final class RHD_Related_Query {
 	 * @return string
 	 */
 	private static function build_wrapper_attributes( $attributes, $normalized, $block = null, $editor_preview = false ) {
-		unset( $attributes, $block );
+		unset( $block );
+
+		$classes = self::wrapper_class_names( $normalized, $editor_preview );
+
+		$instance_class = RHD_Related_Block_Styles::instance_class( is_array( $attributes ) ? $attributes : array() );
+		if ( '' !== $instance_class ) {
+			RHD_Related_Block_Styles::enqueue( $attributes, $instance_class );
+			$classes .= ' ' . $instance_class;
+		}
+
+		if ( ! empty( $attributes['className'] ) && is_string( $attributes['className'] ) ) {
+			$classes .= ' ' . $attributes['className'];
+		}
 
 		$wrapper_args = array(
-			'class' => self::wrapper_class_names( $normalized, $editor_preview ),
+			'class' => trim( $classes ),
 		);
 
 		if ( function_exists( 'get_block_wrapper_attributes' ) ) {
