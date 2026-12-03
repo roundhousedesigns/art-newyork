@@ -4,7 +4,7 @@
  * Description: Related posts block for the block editor and Site Editor, with configurable taxonomies.
  * Author: Roundhouse Designs
  * Author URI: https://roundhouse-designs.com
- * Version: 3.2.2
+ * Version: 3.2.3
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Text Domain: rhdwp-related
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'RHDWP_RELATED_VERSION', '3.2.2' );
+define( 'RHDWP_RELATED_VERSION', '3.2.3' );
 define( 'RHDWP_RELATED_PATH', plugin_dir_path( __FILE__ ) );
 define( 'RHDWP_RELATED_URL', plugin_dir_url( __FILE__ ) );
 

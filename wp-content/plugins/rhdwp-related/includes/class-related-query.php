@@ -327,15 +327,17 @@ final class RHD_Related_Query {
 	 *
 	 * @param int[] $related_ids Related post IDs.
 	 * @param array $normalized  Normalized attributes.
+	 * @param bool  $editor_preview Disable permalinks in block editor SSR preview.
 	 * @return string
 	 */
-	private static function render_items( $related_ids, $normalized ) {
+	private static function render_items( $related_ids, $normalized, $editor_preview = false ) {
 		$html = '';
 
-		$GLOBALS['_rhd_related_image_size']       = $normalized['imageSize'];
-		$GLOBALS['_rhd_related_show_thumbnails']  = $normalized['showThumbnails'];
-		$GLOBALS['_rhd_related_show_date']        = $normalized['showDate'];
-		$GLOBALS['_rhd_related_image_count']      = $normalized['count'];
+		$GLOBALS['_rhd_related_image_size']      = $normalized['imageSize'];
+		$GLOBALS['_rhd_related_show_thumbnails'] = $normalized['showThumbnails'];
+		$GLOBALS['_rhd_related_show_date']       = $normalized['showDate'];
+		$GLOBALS['_rhd_related_image_count']     = $normalized['count'];
+		$GLOBALS['_rhd_related_editor_preview']  = $editor_preview;
 
 		foreach ( $related_ids as $related_id ) {
 			$related_post = get_post( $related_id );
@@ -364,7 +366,8 @@ final class RHD_Related_Query {
 			$GLOBALS['_rhd_related_image_size'],
 			$GLOBALS['_rhd_related_show_thumbnails'],
 			$GLOBALS['_rhd_related_show_date'],
-			$GLOBALS['_rhd_related_image_count']
+			$GLOBALS['_rhd_related_image_count'],
+			$GLOBALS['_rhd_related_editor_preview']
 		);
 
 		return $html;
@@ -709,7 +712,7 @@ final class RHD_Related_Query {
 				0
 			);
 			$items      = $sample_ids
-				? self::render_items( $sample_ids, $normalized )
+				? self::render_items( $sample_ids, $normalized, true )
 				: self::render_static_demo_items( $normalized );
 
 			return self::assemble_block_html( $attributes, $normalized, $block, $items, true );
@@ -729,15 +732,15 @@ final class RHD_Related_Query {
 				$post_id
 			);
 			$items      = $sample_ids
-				? self::render_items( $sample_ids, $normalized )
+				? self::render_items( $sample_ids, $normalized, true )
 				: self::render_static_demo_items( $normalized );
 
 			return self::assemble_block_html( $attributes, $normalized, $block, $items, true );
 		}
 
-		$items = self::render_items( $related_ids, $normalized );
+		$items = self::render_items( $related_ids, $normalized, $editor_preview );
 
-		return self::assemble_block_html( $attributes, $normalized, $block, $items, false );
+		return self::assemble_block_html( $attributes, $normalized, $block, $items, $editor_preview );
 	}
 
 	/**
