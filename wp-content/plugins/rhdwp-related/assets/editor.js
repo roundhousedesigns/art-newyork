@@ -31,7 +31,29 @@
 	var SelectControl = wp.components.SelectControl;
 	var TextControl = wp.components.TextControl;
 	var CheckboxControl = wp.components.CheckboxControl;
+	var ToggleControl = wp.components.ToggleControl;
 	var ServerSideRender = wp.serverSideRender.default || wp.serverSideRender;
+
+	var BLOCK_SUPPORTS = {
+		html: false,
+		align: [ 'wide', 'full' ],
+		color: {
+			text: true,
+			background: true,
+			link: true,
+			heading: true,
+		},
+		typography: {
+			fontSize: true,
+			lineHeight: true,
+		},
+		spacing: {
+			margin: true,
+			padding: true,
+			blockGap: true,
+		},
+		border: true,
+	};
 
 	var ORDERBY_OPTIONS = [
 		{ label: 'Random', value: 'rand' },
@@ -41,6 +63,28 @@
 		{ label: 'None', value: 'none' },
 	];
 
+	var HEADING_LEVEL_OPTIONS = [
+		{ label: 'H2', value: '2' },
+		{ label: 'H3', value: '3' },
+		{ label: 'H4', value: '4' },
+		{ label: 'H5', value: '5' },
+		{ label: 'H6', value: '6' },
+	];
+
+	var TITLE_ALIGN_OPTIONS = [
+		{ label: strings.alignDefault || 'Default', value: '' },
+		{ label: 'Left', value: 'left' },
+		{ label: 'Center', value: 'center' },
+	];
+
+	var COLUMN_OPTIONS = [
+		{ label: strings.alignDefault || 'Auto', value: '0' },
+		{ label: '1', value: '1' },
+		{ label: '2', value: '2' },
+		{ label: '3', value: '3' },
+		{ label: '4', value: '4' },
+	];
+
 	/**
 	 * Whitelist attributes for ServerSideRender REST validation.
 	 *
@@ -48,6 +92,11 @@
 	 * @returns {object}
 	 */
 	function renderAttributes( attributes ) {
+		var showThumbnails =
+			attributes.showThumbnails !== undefined
+				? !! attributes.showThumbnails
+				: true;
+
 		var out = {
 			taxonomies: Array.isArray( attributes.taxonomies )
 				? attributes.taxonomies.slice()
@@ -63,6 +112,25 @@
 					: parseInt( attributes.count, 10 ) || 4,
 			imageSize: attributes.imageSize || 'thumbnail',
 			text: attributes.text || '',
+			showThumbnails: showThumbnails,
+			showHeading:
+				attributes.showHeading !== undefined
+					? !! attributes.showHeading
+					: true,
+			headingLevel:
+				typeof attributes.headingLevel === 'number'
+					? attributes.headingLevel
+					: parseInt( attributes.headingLevel, 10 ) || 4,
+			showDate: !! attributes.showDate,
+			columns:
+				typeof attributes.columns === 'number'
+					? attributes.columns
+					: parseInt( attributes.columns, 10 ) || 0,
+			listDividers:
+				attributes.listDividers !== undefined
+					? !! attributes.listDividers
+					: true,
+			titleAlign: attributes.titleAlign || '',
 		};
 
 		if ( attributes.align ) {
@@ -107,6 +175,11 @@
 		var setAttributes = props.setAttributes;
 		var context = props.context || {};
 
+		var showThumbnails =
+			attributes.showThumbnails !== undefined
+				? attributes.showThumbnails
+				: true;
+
 		var postType = context.postType || '';
 		var ssrAttributes = useMemo(
 			function () {
@@ -120,6 +193,13 @@
 				attributes.count,
 				attributes.imageSize,
 				attributes.text,
+				attributes.showThumbnails,
+				attributes.showHeading,
+				attributes.headingLevel,
+				attributes.showDate,
+				attributes.columns,
+				attributes.listDividers,
+				attributes.titleAlign,
 			]
 		);
 
@@ -176,7 +256,97 @@
 				null,
 				el(
 					PanelBody,
-					{ title: strings.panelTitle || 'Related Posts', initialOpen: true },
+					{ title: strings.panelFormat || 'Format & layout', initialOpen: true },
+					el( ToggleControl, {
+						label: strings.showThumbnails || 'Show thumbnails',
+						help: strings.showThumbnailsHelp || '',
+						checked: showThumbnails,
+						onChange: function ( value ) {
+							setAttributes( { showThumbnails: value } );
+						},
+					} ),
+					el( ToggleControl, {
+						label: strings.showHeading || 'Show heading',
+						checked:
+							attributes.showHeading !== undefined
+								? attributes.showHeading
+								: true,
+						onChange: function ( value ) {
+							setAttributes( { showHeading: value } );
+						},
+					} ),
+					( attributes.showHeading === undefined ||
+						attributes.showHeading ) &&
+						el( SelectControl, {
+							label: strings.headingLevel || 'Heading level',
+							value:
+								typeof attributes.headingLevel === 'number'
+									? attributes.headingLevel
+									: 4,
+							options: HEADING_LEVEL_OPTIONS,
+							onChange: function ( value ) {
+								setAttributes( {
+									headingLevel: parseInt( value, 10 ) || 4,
+								} );
+							},
+						} ),
+					el( SelectControl, {
+						label: strings.titleAlign || 'Title alignment',
+						value: attributes.titleAlign || '',
+						options: TITLE_ALIGN_OPTIONS,
+						onChange: function ( value ) {
+							setAttributes( { titleAlign: value } );
+						},
+					} ),
+					! showThumbnails &&
+						el( ToggleControl, {
+							label: strings.listDividers || 'Dividers between items',
+							checked:
+								attributes.listDividers !== undefined
+									? attributes.listDividers
+									: true,
+							onChange: function ( value ) {
+								setAttributes( { listDividers: value } );
+							},
+						} ),
+					! showThumbnails &&
+						el( ToggleControl, {
+							label: strings.showDate || 'Show post date',
+							checked: !! attributes.showDate,
+							onChange: function ( value ) {
+								setAttributes( { showDate: value } );
+							},
+						} ),
+					showThumbnails &&
+						el( SelectControl, {
+							label: strings.columns || 'Columns (thumbnails)',
+							value:
+								typeof attributes.columns === 'number'
+									? attributes.columns
+									: 0,
+							options: COLUMN_OPTIONS,
+							onChange: function ( value ) {
+								setAttributes( {
+									columns: parseInt( value, 10 ) || 0,
+								} );
+							},
+						} ),
+					showThumbnails &&
+						el( SelectControl, {
+							label: strings.imageSize || 'Image size',
+							value: attributes.imageSize || 'thumbnail',
+							options: imageSelectOptions,
+							onChange: function ( value ) {
+								setAttributes( { imageSize: value } );
+							},
+						} )
+				),
+				el(
+					PanelBody,
+					{
+						title: strings.panelTitle || 'Related Posts',
+						initialOpen: false,
+					},
 					el(
 						'fieldset',
 						{
@@ -239,14 +409,6 @@
 						onChange: function ( value ) {
 							setAttributes( { text: value } );
 						},
-					} ),
-					el( SelectControl, {
-						label: strings.imageSize || 'Image size',
-						value: attributes.imageSize || 'thumbnail',
-						options: imageSelectOptions,
-						onChange: function ( value ) {
-							setAttributes( { imageSize: value } );
-						},
 					} )
 				)
 			),
@@ -284,10 +446,7 @@
 		icon: 'excerpt-view',
 		description:
 			'Displays posts related to the current post by shared taxonomy terms.',
-		supports: {
-			html: false,
-			align: [ 'wide', 'full' ],
-		},
+		supports: BLOCK_SUPPORTS,
 		usesContext: [ 'postId', 'postType' ],
 		attributes: {
 			align: { type: 'string' },
@@ -300,6 +459,13 @@
 			count: { type: 'integer', default: 4 },
 			imageSize: { type: 'string', default: 'thumbnail' },
 			text: { type: 'string', default: 'You may also like...' },
+			showThumbnails: { type: 'boolean', default: true },
+			showHeading: { type: 'boolean', default: true },
+			headingLevel: { type: 'integer', default: 4 },
+			showDate: { type: 'boolean', default: false },
+			columns: { type: 'integer', default: 0 },
+			listDividers: { type: 'boolean', default: true },
+			titleAlign: { type: 'string', default: '' },
 		},
 		edit: Edit,
 		save: function () {

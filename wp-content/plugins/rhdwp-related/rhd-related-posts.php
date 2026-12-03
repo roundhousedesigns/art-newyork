@@ -4,7 +4,7 @@
  * Description: Related posts block for the block editor and Site Editor, with configurable taxonomies.
  * Author: Roundhouse Designs
  * Author URI: https://roundhouse-designs.com
- * Version: 3.0.0
+ * Version: 3.1.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Text Domain: rhdwp-related
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'RHDWP_RELATED_VERSION', '3.0.0' );
+define( 'RHDWP_RELATED_VERSION', '3.1.0' );
 define( 'RHDWP_RELATED_PATH', plugin_dir_path( __FILE__ ) );
 define( 'RHDWP_RELATED_URL', plugin_dir_url( __FILE__ ) );
 
@@ -170,6 +170,16 @@ final class RHDWP_Related_Posts_Plugin {
 				'imageSize'          => __( 'Image size', 'rhdwp-related' ),
 				'emptyPreview'       => __( 'Related posts appear when this template is previewed with a post that has terms in the selected taxonomies.', 'rhdwp-related' ),
 				'emptyPreviewEditor' => __( 'No related posts found for the current preview post.', 'rhdwp-related' ),
+				'panelFormat'        => __( 'Format & layout', 'rhdwp-related' ),
+				'showThumbnails'     => __( 'Show thumbnails', 'rhdwp-related' ),
+				'showThumbnailsHelp' => __( 'Turn off for a title-only list you can style with block colors and typography.', 'rhdwp-related' ),
+				'showHeading'        => __( 'Show heading', 'rhdwp-related' ),
+				'headingLevel'       => __( 'Heading level', 'rhdwp-related' ),
+				'showDate'           => __( 'Show post date', 'rhdwp-related' ),
+				'listDividers'       => __( 'Dividers between items', 'rhdwp-related' ),
+				'titleAlign'         => __( 'Title alignment', 'rhdwp-related' ),
+				'columns'            => __( 'Columns (thumbnails)', 'rhdwp-related' ),
+				'alignDefault'       => __( 'Default', 'rhdwp-related' ),
 			),
 		);
 	}

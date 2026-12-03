@@ -109,15 +109,187 @@ final class RHD_Related_Query {
 			$size = 'thumbnail';
 		}
 
+		$show_thumbnails = ! array_key_exists( 'showThumbnails', $attributes ) || ! empty( $attributes['showThumbnails'] );
+		$show_heading    = ! array_key_exists( 'showHeading', $attributes ) || ! empty( $attributes['showHeading'] );
+		$show_date       = ! empty( $attributes['showDate'] );
+		$list_dividers   = ! array_key_exists( 'listDividers', $attributes ) || ! empty( $attributes['listDividers'] );
+
+		$heading_level = isset( $attributes['headingLevel'] ) ? (int) $attributes['headingLevel'] : 4;
+		$heading_level = min( 6, max( 2, $heading_level ) );
+
+		$columns = isset( $attributes['columns'] ) ? (int) $attributes['columns'] : 0;
+		$columns = min( 4, max( 0, $columns ) );
+
+		$title_align = isset( $attributes['titleAlign'] ) ? sanitize_key( $attributes['titleAlign'] ) : '';
+		if ( ! in_array( $title_align, array( 'left', 'center', '' ), true ) ) {
+			$title_align = '';
+		}
+		if ( '' === $title_align ) {
+			$title_align = $show_thumbnails ? 'center' : 'left';
+		}
+
 		return array(
-			'taxonomies' => $taxonomies,
-			'orderby'    => $orderby,
-			'lookback'   => $lookback,
-			'count'      => $count,
-			'text'       => $text,
-			'imageSize'  => $size,
-			'align'      => isset( $attributes['align'] ) ? sanitize_key( $attributes['align'] ) : '',
+			'taxonomies'      => $taxonomies,
+			'orderby'         => $orderby,
+			'lookback'        => $lookback,
+			'count'           => $count,
+			'text'            => $text,
+			'imageSize'       => $size,
+			'align'           => isset( $attributes['align'] ) ? sanitize_key( $attributes['align'] ) : '',
+			'showThumbnails'  => $show_thumbnails,
+			'showHeading'     => $show_heading,
+			'headingLevel'    => $heading_level,
+			'showDate'        => $show_date,
+			'columns'         => $columns,
+			'listDividers'    => $list_dividers,
+			'titleAlign'      => $title_align,
 		);
+	}
+
+	/**
+	 * Build layout class list for the block wrapper.
+	 *
+	 * @param array $normalized Normalized attributes.
+	 * @return string
+	 */
+	private static function wrapper_class_names( $normalized ) {
+		$classes = array( 'rhd-related-posts-container' );
+
+		if ( $normalized['showThumbnails'] ) {
+			$classes[] = 'rhd-related-posts--has-thumbnails';
+		} else {
+			$classes[] = 'rhd-related-posts--no-thumbnails';
+		}
+
+		if ( $normalized['columns'] > 0 ) {
+			$classes[] = 'rhd-related-posts--columns-' . (int) $normalized['columns'];
+		}
+
+		$classes[] = 'rhd-related-posts--title-align-' . $normalized['titleAlign'];
+
+		return implode( ' ', $classes );
+	}
+
+	/**
+	 * Build list class list.
+	 *
+	 * @param array $normalized Normalized attributes.
+	 * @return string
+	 */
+	private static function list_class_names( $normalized ) {
+		$classes = array( 'rhd-related-posts' );
+
+		if ( $normalized['showThumbnails'] ) {
+			$classes[] = 'rhd-related-posts--layout-grid';
+		} else {
+			$classes[] = 'rhd-related-posts--layout-list';
+			if ( $normalized['listDividers'] ) {
+				$classes[] = 'has-dividers';
+			}
+		}
+
+		$classes[] = 'rhd-related-posts--count-' . (int) $normalized['count'];
+
+		return implode( ' ', $classes );
+	}
+
+	/**
+	 * Render heading element.
+	 *
+	 * @param array $normalized Normalized attributes.
+	 * @return string
+	 */
+	private static function render_heading( $normalized ) {
+		if ( empty( $normalized['showHeading'] ) || '' === $normalized['text'] ) {
+			return '';
+		}
+
+		$level = (int) $normalized['headingLevel'];
+		$tag   = 'h' . $level;
+
+		return sprintf(
+			'<%1$s class="rhd-related-posts-title wp-block-heading">%2$s</%1$s>',
+			tag_escape( $tag ),
+			esc_html( $normalized['text'] )
+		);
+	}
+
+	/**
+	 * Render items for related post IDs.
+	 *
+	 * @param int[] $related_ids Related post IDs.
+	 * @param array $normalized  Normalized attributes.
+	 * @return string
+	 */
+	private static function render_items( $related_ids, $normalized ) {
+		$html = '';
+
+		$GLOBALS['_rhd_related_image_size']       = $normalized['imageSize'];
+		$GLOBALS['_rhd_related_show_thumbnails']  = $normalized['showThumbnails'];
+		$GLOBALS['_rhd_related_show_date']        = $normalized['showDate'];
+		$GLOBALS['_rhd_related_image_count']      = $normalized['count'];
+
+		foreach ( $related_ids as $related_id ) {
+			$related_post = get_post( $related_id );
+			if ( ! $related_post ) {
+				continue;
+			}
+
+			global $post;
+			$post = $related_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			setup_postdata( $post );
+
+			if ( locate_template( 'rhd-related.php' ) ) {
+				ob_start();
+				get_template_part( 'rhd-related' );
+				$html .= ob_get_clean();
+			} else {
+				ob_start();
+				include RHDWP_RELATED_PATH . 'templates/item.php';
+				$html .= ob_get_clean();
+			}
+		}
+
+		wp_reset_postdata();
+
+		unset(
+			$GLOBALS['_rhd_related_image_size'],
+			$GLOBALS['_rhd_related_show_thumbnails'],
+			$GLOBALS['_rhd_related_show_date'],
+			$GLOBALS['_rhd_related_image_count']
+		);
+
+		return $html;
+	}
+
+	/**
+	 * Build wrapper attributes string.
+	 *
+	 * @param array           $attributes Raw block attributes (for supports styles).
+	 * @param array           $normalized Normalized attributes.
+	 * @param WP_Block|null   $block      Unused; wrapper attrs resolve during render_block().
+	 * @return string
+	 */
+	private static function build_wrapper_attributes( $attributes, $normalized, $block = null ) {
+		unset( $attributes, $block );
+
+		$wrapper_args = array(
+			'class' => self::wrapper_class_names( $normalized ),
+		);
+
+		if ( function_exists( 'get_block_wrapper_attributes' ) ) {
+			return get_block_wrapper_attributes( $wrapper_args );
+		}
+
+		$classes = array_merge(
+			array( 'wp-block-rhd-related-posts' ),
+			explode( ' ', self::wrapper_class_names( $normalized ) )
+		);
+		if ( ! empty( $normalized['align'] ) ) {
+			$classes[] = 'align' . $normalized['align'];
+		}
+
+		return 'class="' . esc_attr( implode( ' ', $classes ) ) . '"';
 	}
 
 	/**
@@ -279,52 +451,17 @@ final class RHD_Related_Query {
 			return '';
 		}
 
-		$wrapper_args = array(
-			'class' => 'rhd-related-posts-container',
-		);
-
-		if ( function_exists( 'get_block_wrapper_attributes' ) ) {
-			$wrapper_attributes = get_block_wrapper_attributes( $wrapper_args );
-		} else {
-			$classes = array( 'wp-block-rhd-related-posts', 'rhd-related-posts-container' );
-			if ( ! empty( $normalized['align'] ) ) {
-				$classes[] = 'align' . $normalized['align'];
-			}
-			$wrapper_attributes = 'class="' . esc_attr( implode( ' ', $classes ) ) . '"';
+		$wrapper_attributes = self::build_wrapper_attributes( $attributes, $normalized, $block );
+		$list_classes       = self::list_class_names( $normalized );
+		$list_aria = '';
+		if ( empty( $normalized['showHeading'] ) ) {
+			$list_aria = ' aria-label="' . esc_attr( $normalized['text'] ) . '"';
 		}
 
 		$html  = '<div ' . $wrapper_attributes . '>';
-		$html .= '<h4 class="rhd-related-posts-title">' . esc_html( $normalized['text'] ) . '</h4>';
-		$html .= '<ul class="rhd-related-posts rhd-related-posts--count-' . (int) $normalized['count'] . '">';
-
-		$GLOBALS['_rhd_related_image_size']  = $normalized['imageSize'];
-		$GLOBALS['_rhd_related_image_count'] = $normalized['count'];
-
-		foreach ( $related_ids as $related_id ) {
-			$related_post = get_post( $related_id );
-			if ( ! $related_post ) {
-				continue;
-			}
-
-			global $post;
-			$post = $related_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-			setup_postdata( $post );
-
-			if ( locate_template( 'rhd-related.php' ) ) {
-				ob_start();
-				get_template_part( 'rhd-related' );
-				$html .= ob_get_clean();
-			} else {
-				ob_start();
-				include RHDWP_RELATED_PATH . 'templates/item.php';
-				$html .= ob_get_clean();
-			}
-		}
-
-		wp_reset_postdata();
-
-		unset( $GLOBALS['_rhd_related_image_size'], $GLOBALS['_rhd_related_image_count'] );
-
+		$html .= self::render_heading( $normalized );
+		$html .= '<ul class="' . esc_attr( $list_classes ) . '"' . $list_aria . '>';
+		$html .= self::render_items( $related_ids, $normalized );
 		$html .= '</ul></div>';
 
 		return $html;
@@ -406,41 +543,13 @@ final class RHD_Related_Query {
 			return;
 		}
 
-		$wrapper_args = array(
-			'class' => 'rhd-related-posts-container',
-		);
-
-		if ( function_exists( 'get_block_wrapper_attributes' ) ) {
-			$wrapper_attributes = get_block_wrapper_attributes( $wrapper_args );
-		} else {
-			$wrapper_attributes = 'class="wp-block-rhd-related-posts rhd-related-posts-container"';
-		}
+		$wrapper_attributes = self::build_wrapper_attributes( $attributes, $normalized, $block );
+		$list_classes       = self::list_class_names( $normalized );
 
 		echo '<div ' . $wrapper_attributes . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo '<h4 class="rhd-related-posts-title"><span>' . esc_html( $text ) . '</span></h4>';
-		echo '<ul class="rhd-related-posts rhd-related-posts--count-' . (int) $normalized['count'] . '">';
-
-		$GLOBALS['_rhd_related_image_size']  = $normalized['imageSize'];
-		$GLOBALS['_rhd_related_image_count'] = $normalized['count'];
-
-		foreach ( $related_ids as $related_id ) {
-			$related_post = get_post( $related_id );
-			if ( ! $related_post ) {
-				continue;
-			}
-
-			global $post;
-			$post = $related_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-			setup_postdata( $post );
-
-			if ( locate_template( 'rhd-related.php' ) ) {
-				get_template_part( 'rhd-related' );
-			} else {
-				include RHDWP_RELATED_PATH . 'templates/item.php';
-			}
-		}
-
-		wp_reset_postdata();
+		echo self::render_heading( $normalized ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<ul class="' . esc_attr( $list_classes ) . '">';
+		echo self::render_items( $related_ids, $normalized ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '</ul></div>';
 	}
 }
