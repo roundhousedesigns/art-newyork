@@ -149,11 +149,16 @@ final class RHD_Related_Query {
 	/**
 	 * Build layout class list for the block wrapper.
 	 *
-	 * @param array $normalized Normalized attributes.
+	 * @param array $normalized       Normalized attributes.
+	 * @param bool  $editor_preview   Whether this is editor sample output.
 	 * @return string
 	 */
-	private static function wrapper_class_names( $normalized ) {
+	private static function wrapper_class_names( $normalized, $editor_preview = false ) {
 		$classes = array( 'rhd-related-posts-container' );
+
+		if ( $editor_preview ) {
+			$classes[] = 'rhd-related-posts--editor-preview';
+		}
 
 		if ( $normalized['showThumbnails'] ) {
 			$classes[] = 'rhd-related-posts--has-thumbnails';
@@ -191,6 +196,109 @@ final class RHD_Related_Query {
 		$classes[] = 'rhd-related-posts--count-' . (int) $normalized['count'];
 
 		return implode( ' ', $classes );
+	}
+
+	/**
+	 * Convert a spacing preset token to a CSS value.
+	 *
+	 * @param mixed $value Raw spacing value.
+	 * @return mixed
+	 */
+	private static function css_spacing_value( $value ) {
+		if ( ! is_string( $value ) || '' === $value ) {
+			return $value;
+		}
+
+		if ( str_contains( $value, 'var:preset|spacing|' ) ) {
+			$index_to_splice = strrpos( $value, '|' ) + 1;
+			$slug            = _wp_to_kebab_case( substr( $value, $index_to_splice ) );
+			return "var(--wp--preset--spacing--{$slug})";
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Build gap-related inline declarations for the posts list (<ul>).
+	 *
+	 * Core applies blockGap to custom selectors via global styles, not per-instance
+	 * on dynamic blocks. Split values use top = row-gap and left = column-gap.
+	 *
+	 * @param array $attributes Block attributes (includes style.spacing.blockGap).
+	 * @return array Property => value map for safecss_filter_attr.
+	 */
+	private static function list_gap_declarations( $attributes ) {
+		$block_styles = $attributes['style'] ?? null;
+		if ( ! is_array( $block_styles ) ) {
+			return array();
+		}
+
+		$gap = wp_sanitize_block_gap_value( $block_styles['spacing']['blockGap'] ?? null );
+		if ( null === $gap || '' === $gap || false === $gap ) {
+			return array();
+		}
+
+		$declarations = array();
+
+		if ( is_array( $gap ) ) {
+			$row    = isset( $gap['top'] ) ? self::css_spacing_value( $gap['top'] ) : '';
+			$column = isset( $gap['left'] ) ? self::css_spacing_value( $gap['left'] ) : '';
+
+			if ( '' !== $row && null !== $row ) {
+				$declarations['row-gap'] = $row;
+			}
+			if ( '' !== $column && null !== $column ) {
+				$declarations['column-gap'] = $column;
+			}
+
+			if ( $row && $column ) {
+				$declarations['gap'] = $row === $column ? $row : trim( "{$row} {$column}" );
+			} elseif ( $row ) {
+				$declarations['gap'] = $row;
+			} elseif ( $column ) {
+				$declarations['gap'] = $column;
+			}
+		} else {
+			$css_val = self::css_spacing_value( $gap );
+			if ( $css_val ) {
+				$declarations['gap']                       = $css_val;
+				$declarations['--wp--style--block-gap']     = $css_val;
+			}
+		}
+
+		return $declarations;
+	}
+
+	/**
+	 * Inline style attribute string for the posts list.
+	 *
+	 * @param array $attributes Block attributes.
+	 * @return string Empty or ` style="..."`.
+	 */
+	private static function list_gap_attribute( $attributes ) {
+		$declarations = self::list_gap_declarations( $attributes );
+		if ( empty( $declarations ) ) {
+			return '';
+		}
+
+		$parts = array();
+		foreach ( $declarations as $property => $value ) {
+			if ( null === $value || '' === $value ) {
+				continue;
+			}
+			$parts[] = "{$property}:{$value}";
+		}
+
+		if ( empty( $parts ) ) {
+			return '';
+		}
+
+		$css = safecss_filter_attr( implode( ';', $parts ) );
+		if ( '' === $css ) {
+			return '';
+		}
+
+		return ' style="' . esc_attr( $css ) . '"';
 	}
 
 	/**
@@ -270,11 +378,11 @@ final class RHD_Related_Query {
 	 * @param WP_Block|null   $block      Unused; wrapper attrs resolve during render_block().
 	 * @return string
 	 */
-	private static function build_wrapper_attributes( $attributes, $normalized, $block = null ) {
+	private static function build_wrapper_attributes( $attributes, $normalized, $block = null, $editor_preview = false ) {
 		unset( $attributes, $block );
 
 		$wrapper_args = array(
-			'class' => self::wrapper_class_names( $normalized ),
+			'class' => self::wrapper_class_names( $normalized, $editor_preview ),
 		);
 
 		if ( function_exists( 'get_block_wrapper_attributes' ) ) {
@@ -426,6 +534,153 @@ final class RHD_Related_Query {
 	}
 
 	/**
+	 * Whether the current request is the block editor / Site Editor SSR preview.
+	 *
+	 * @return bool
+	 */
+	private static function is_block_editor_preview() {
+		if ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) {
+			return false;
+		}
+
+		return current_user_can( 'edit_posts' );
+	}
+
+	/**
+	 * Post type when there is no preview post ID (e.g. template canvas).
+	 *
+	 * @param WP_Block|null $block Block instance.
+	 * @return string
+	 */
+	private static function resolve_post_type_for_preview( $block = null ) {
+		if ( $block instanceof WP_Block && ! empty( $block->context['postType'] ) ) {
+			return sanitize_key( $block->context['postType'] );
+		}
+
+		return 'post';
+	}
+
+	/**
+	 * Recent posts to stand in for related results in the editor preview.
+	 *
+	 * @param string $post_type  Post type slug.
+	 * @param int    $count      Number of posts.
+	 * @param int    $exclude_id Post ID to exclude (optional).
+	 * @return int[]
+	 */
+	private static function get_editor_sample_post_ids( $post_type, $count, $exclude_id = 0 ) {
+		$args = array(
+			'post_type'           => $post_type,
+			'post_status'         => 'publish',
+			'posts_per_page'      => max( 1, (int) $count ),
+			'orderby'             => 'date',
+			'order'               => 'DESC',
+			'fields'              => 'ids',
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+		);
+
+		if ( $exclude_id > 0 ) {
+			$args['post__not_in'] = array( (int) $exclude_id );
+		}
+
+		$query = new WP_Query( $args );
+
+		if ( ! $query->posts ) {
+			unset( $args['post__not_in'] );
+			$query = new WP_Query( $args );
+		}
+
+		return $query->posts ? array_map( 'intval', $query->posts ) : array();
+	}
+
+	/**
+	 * Static demo list items when the site has no posts to sample.
+	 *
+	 * @param array $normalized Normalized attributes.
+	 * @return string
+	 */
+	private static function render_static_demo_items( $normalized ) {
+		$count        = max( 1, (int) $normalized['count'] );
+		$show_images  = ! empty( $normalized['showThumbnails'] );
+		$show_date    = ! empty( $normalized['showDate'] );
+		$image_size   = $normalized['imageSize'];
+		$default_url  = RHDWP_RELATED_URL . 'img/default-thumbnail.png';
+		$base_titles  = array(
+			__( 'Sample related story one', 'rhdwp-related' ),
+			__( 'Sample related story two', 'rhdwp-related' ),
+			__( 'Sample related story three', 'rhdwp-related' ),
+			__( 'Sample related story four', 'rhdwp-related' ),
+		);
+		$html         = '';
+
+		for ( $i = 0; $i < $count; $i++ ) {
+			$title = $base_titles[ $i % count( $base_titles ) ];
+			$date  = gmdate( 'F j, Y', strtotime( '-' . ( $i * 7 ) . ' days' ) );
+			$html .= '<li class="related-post">';
+			if ( $show_images ) {
+				$html .= sprintf(
+					'<a class="related-post__thumbnail-link" href="#" rel="bookmark" tabindex="-1" aria-disabled="true" onclick="return false;">'
+					. '<img class="related-post__thumbnail related-thumb-default" src="%1$s" alt="%2$s" />'
+					. '</a>',
+					esc_url( $default_url ),
+					esc_attr( $title )
+				);
+			}
+			$html .= '<div class="related-post__content">';
+			$html .= sprintf(
+				'<p class="related-title"><a class="related-link" href="#" rel="bookmark" tabindex="-1" aria-disabled="true" onclick="return false;">%s</a></p>',
+				esc_html( $title )
+			);
+			if ( $show_date ) {
+				$html .= sprintf(
+					'<time class="related-date" datetime="%1$s">%2$s</time>',
+					esc_attr( gmdate( 'c', strtotime( '-' . ( $i * 7 ) . ' days' ) ) ),
+					esc_html( $date )
+				);
+			}
+			$html .= '</div></li>';
+		}
+
+		unset( $show_images, $show_date, $image_size );
+
+		return $html;
+	}
+
+	/**
+	 * Assemble full block HTML.
+	 *
+	 * @param array         $attributes      Raw attributes.
+	 * @param array         $normalized      Normalized attributes.
+	 * @param WP_Block|null $block           Block instance.
+	 * @param string        $items_html      List item markup.
+	 * @param bool          $editor_preview  Editor sample flag.
+	 * @return string
+	 */
+	private static function assemble_block_html( $attributes, $normalized, $block, $items_html, $editor_preview = false ) {
+		$wrapper_attributes = self::build_wrapper_attributes( $attributes, $normalized, $block, $editor_preview );
+		$list_classes       = self::list_class_names( $normalized );
+		$list_aria          = '';
+
+		if ( empty( $normalized['showHeading'] ) ) {
+			$list_aria = ' aria-label="' . esc_attr( $normalized['text'] ) . '"';
+		}
+
+		$html  = '<div ' . $wrapper_attributes . '>';
+		if ( $editor_preview ) {
+			$html .= '<p class="rhd-related-posts__preview-note" aria-hidden="true">'
+				. esc_html__( 'Editor preview sample — not shown on the live site.', 'rhdwp-related' )
+				. '</p>';
+		}
+		$html .= self::render_heading( $normalized );
+		$html .= '<ul class="' . esc_attr( $list_classes ) . '"' . $list_aria . self::list_gap_attribute( $attributes ) . '>';
+		$html .= $items_html;
+		$html .= '</ul></div>';
+
+		return $html;
+	}
+
+	/**
 	 * Render block markup.
 	 *
 	 * @param array       $attributes Block attributes.
@@ -436,35 +691,53 @@ final class RHD_Related_Query {
 	public static function render_block( $attributes, $content, $block = null ) {
 		unset( $content );
 
-		$post_id   = self::resolve_post_id( $block );
-		$normalized = self::normalize_attributes( $attributes );
+		$normalized     = self::normalize_attributes( $attributes );
+		$editor_preview = self::is_block_editor_preview();
+		$post_id        = self::resolve_post_id( $block );
+		$post_type      = $post_id > 0
+			? self::resolve_post_type( $post_id, $block )
+			: self::resolve_post_type_for_preview( $block );
 
 		if ( $post_id < 1 ) {
-			return '';
+			if ( ! $editor_preview ) {
+				return '';
+			}
+
+			$sample_ids = self::get_editor_sample_post_ids(
+				$post_type,
+				$normalized['count'],
+				0
+			);
+			$items      = $sample_ids
+				? self::render_items( $sample_ids, $normalized )
+				: self::render_static_demo_items( $normalized );
+
+			return self::assemble_block_html( $attributes, $normalized, $block, $items, true );
 		}
 
-		$post_type = self::resolve_post_type( $post_id, $block );
-		$bypass    = ( defined( 'REST_REQUEST' ) && REST_REQUEST );
-
+		$bypass      = ( defined( 'REST_REQUEST' ) && REST_REQUEST );
 		$related_ids = self::get_related_post_ids( $post_id, $post_type, $normalized, $bypass, array() );
+
 		if ( empty( $related_ids ) ) {
-			return '';
+			if ( ! $editor_preview ) {
+				return '';
+			}
+
+			$sample_ids = self::get_editor_sample_post_ids(
+				$post_type,
+				$normalized['count'],
+				$post_id
+			);
+			$items      = $sample_ids
+				? self::render_items( $sample_ids, $normalized )
+				: self::render_static_demo_items( $normalized );
+
+			return self::assemble_block_html( $attributes, $normalized, $block, $items, true );
 		}
 
-		$wrapper_attributes = self::build_wrapper_attributes( $attributes, $normalized, $block );
-		$list_classes       = self::list_class_names( $normalized );
-		$list_aria = '';
-		if ( empty( $normalized['showHeading'] ) ) {
-			$list_aria = ' aria-label="' . esc_attr( $normalized['text'] ) . '"';
-		}
+		$items = self::render_items( $related_ids, $normalized );
 
-		$html  = '<div ' . $wrapper_attributes . '>';
-		$html .= self::render_heading( $normalized );
-		$html .= '<ul class="' . esc_attr( $list_classes ) . '"' . $list_aria . '>';
-		$html .= self::render_items( $related_ids, $normalized );
-		$html .= '</ul></div>';
-
-		return $html;
+		return self::assemble_block_html( $attributes, $normalized, $block, $items, false );
 	}
 
 	/**
@@ -548,7 +821,7 @@ final class RHD_Related_Query {
 
 		echo '<div ' . $wrapper_attributes . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo self::render_heading( $normalized ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo '<ul class="' . esc_attr( $list_classes ) . '">';
+		echo '<ul class="' . esc_attr( $list_classes ) . '"' . self::list_gap_attribute( $attributes ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo self::render_items( $related_ids, $normalized ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '</ul></div>';
 	}

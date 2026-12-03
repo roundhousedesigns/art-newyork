@@ -62,6 +62,7 @@
       "wideSize": "1340px"
     },
     "spacing": {
+      "blockGap": true,
       "defaultSpacingSizes": false,
       "spacingSizes": [
         {
