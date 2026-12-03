@@ -36,6 +36,7 @@
 		wp.components.BoxControl ||
 		wp.components.__experimentalBoxControl;
 	var ServerSideRender = wp.serverSideRender.default || wp.serverSideRender;
+	var useSetting = wp.blockEditor.useSetting;
 
 	var BLOCK_SUPPORTS = {
 		html: false,
@@ -231,6 +232,40 @@
 	}
 
 	/**
+	 * BoxControl can persist unitless numbers; spacing CSS needs units.
+	 *
+	 * @param {object|undefined} box Spacing sides.
+	 * @returns {object|undefined}
+	 */
+	function normalizeSpacingBox( box ) {
+		if ( ! box || typeof box !== 'object' ) {
+			return box;
+		}
+
+		var out = {};
+		Object.keys( box ).forEach( function ( side ) {
+			var value = box[ side ];
+			if ( value === undefined || value === null || value === '' ) {
+				return;
+			}
+			if ( typeof value === 'number' ) {
+				out[ side ] = String( value ) + 'px';
+				return;
+			}
+			if (
+				typeof value === 'string' &&
+				/^\d+(\.\d+)?$/.test( value.trim() )
+			) {
+				out[ side ] = value.trim() + 'px';
+				return;
+			}
+			out[ side ] = String( value );
+		} );
+
+		return Object.keys( out ).length ? out : undefined;
+	}
+
+	/**
 	 * @param {object} props Block edit props.
 	 * @returns {object}
 	 */
@@ -239,6 +274,14 @@
 		var attributes = props.attributes;
 		var setAttributes = props.setAttributes;
 		var context = props.context || {};
+		var spacingUnits = useSetting( 'spacing.units' ) || [
+			'px',
+			'em',
+			'rem',
+			'%',
+			'vw',
+			'vh',
+		];
 
 		var showThumbnails =
 			attributes.showThumbnails !== undefined
@@ -361,6 +404,7 @@
 							help:
 								strings.itemPaddingHelp ||
 								'Padding inside each related post card or list row.',
+							units: spacingUnits,
 							values:
 								attributes.style &&
 								attributes.style.spacing &&
@@ -377,13 +421,11 @@
 									{},
 									style.spacing || {}
 								);
-								if (
-									! nextValue ||
-									Object.keys( nextValue ).length === 0
-								) {
+								var padding = normalizeSpacingBox( nextValue );
+								if ( ! padding ) {
 									delete spacing.item;
 								} else {
-									spacing.item = { padding: nextValue };
+									spacing.item = { padding: padding };
 								}
 								style.spacing = spacing;
 								setAttributes( { style: style } );
